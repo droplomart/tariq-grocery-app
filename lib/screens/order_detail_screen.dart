@@ -120,6 +120,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     if (rider != null && rider['lat'] != null) {
       riderPos = LatLng(toD(rider['lat']), toD(rider['lng']));
     }
+    final vat = d['vat'] is Map ? toMap(d['vat']) : null;
+    final invoice = d['invoice'] is Map ? toMap(d['invoice']) : null;
 
     return ListView(
       padding: const EdgeInsets.all(12),
@@ -290,7 +292,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           ],
         )),
 
-        // Items
+        // Items + bill
         _card(Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -320,7 +322,27 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     ? 'FREE'
                     : money(toD(d['delivery_fee']))),
             SumRow('Total', money(toD(d['total'])), bold: true),
-            const SizedBox(height: 6),
+
+            // VAT breakdown (prices include VAT)
+            if (vat != null) ...[
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Column(
+                  children: [
+                    SumRow('Amount before VAT', money(toD(vat['net']))),
+                    SumRow('VAT ${toD(vat['rate']).toStringAsFixed(0)}% (included)',
+                        money(toD(vat['amount']))),
+                  ],
+                ),
+              ),
+            ],
+
+            const SizedBox(height: 8),
             Text(
               toS(d['payment_method']) == 'cod'
                   ? 'Cash on Delivery • ${toS(d['payment_status']) == 'paid' ? 'Paid' : 'Pay when you receive'}'
@@ -329,6 +351,37 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             ),
           ],
         )),
+
+        // Tax invoice
+        if (invoice != null)
+          _card(Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.receipt_long, color: green),
+                  const SizedBox(width: 8),
+                  const Text('Tax Invoice',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                  const Spacer(),
+                  Text(toS(invoice['number']),
+                      style: const TextStyle(fontWeight: FontWeight.bold)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(toS(invoice['store_name']),
+                  style: const TextStyle(fontWeight: FontWeight.w600)),
+              if (toS(invoice['store_address']).isNotEmpty)
+                Text(toS(invoice['store_address']),
+                    style: TextStyle(color: Colors.grey.shade700)),
+              if (toS(invoice['trn']).isNotEmpty)
+                Text('TRN: ${toS(invoice['trn'])}',
+                    style: TextStyle(color: Colors.grey.shade700)),
+              if (toS(invoice['date']).isNotEmpty)
+                Text('Date: ${fmtDate(toS(invoice['date']))}',
+                    style: TextStyle(color: Colors.grey.shade700)),
+            ],
+          )),
 
         if (d['can_cancel'] == true)
           OutlinedButton.icon(
