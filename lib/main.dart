@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'push.dart';
 import 'screens/account_screen.dart';
 import 'screens/cart_screen.dart';
 import 'screens/home_screen.dart';
@@ -17,6 +18,15 @@ Future<void> main() async {
   final auth = Auth();
   await auth.load();
   Api.onUnauthorized = () => auth.clearLocal();
+
+  // Notifications
+  await Push.init();
+  if (auth.loggedIn) Push.register();
+  var wasLoggedIn = auth.loggedIn;
+  auth.addListener(() {
+    if (auth.loggedIn && !wasLoggedIn) Push.register(); // just logged in
+    wasLoggedIn = auth.loggedIn;
+  });
 
   runApp(MultiProvider(
     providers: [
@@ -36,6 +46,8 @@ class GroceryApp extends StatelessWidget {
     return MaterialApp(
       title: 'Tariq Hussan Grocery',
       debugShowCheckedModeBanner: false,
+      navigatorKey: navigatorKey,
+      scaffoldMessengerKey: messengerKey,
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(seedColor: green, primary: green),
